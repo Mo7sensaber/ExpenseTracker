@@ -1,93 +1,107 @@
-# ExpenseTracker
+# ExpenseTracker API
 
-**ExpenseTracker** is a personal expense management application designed to help users track their spending, organize categories, and generate accurate expense reports effortlessly.
+A RESTful API for tracking personal expenses, built with **ASP.NET Core (.NET 8)**. Users register and log in with JWT authentication, organize spending into categories, record expenses, and get summary reports by month, year and category.
 
----
+## Features
 
-## 🎯 Project Goals
-- Allow users to add, update, and delete expenses and their related categories.
-- Provide clear insights into expenses through comprehensive reports.
-- Showcase a professional API using modern backend technologies.
-- Demonstrate the ability to build a well-structured, end-to-end project.
+- **Authentication:** registration and login with ASP.NET Core Identity, JWT bearer tokens, email availability check. Roles `Admin` and `SuperUser` are seeded at startup.
+- **Categories:** create, read, update and delete.
+- **Expenses:** create, read, update and delete, with optional filtering by month and year.
+- **Reports:**
+  - Monthly report: total spent, plus the categories of the largest and smallest single expense in the period.
+  - Total spent per category.
+- **API docs:** Swagger UI with JWT support.
 
----
+## Tech stack
 
-## 💡 Key Features
-- Full CRUD operations for Categories and Expenses.
-- Secure user registration and login using JWT authentication.
-- Well-structured API, ready to integrate with any frontend.
-- Comprehensive expense reports categorized by date and category.
-- SQL Server database integration with Entity Framework Core.
-- AutoMapper for efficient DTO handling.
-- Optional Redis caching to enhance performance.
+| Area | Technology |
+| --- | --- |
+| Framework | ASP.NET Core Web API, .NET 8 |
+| Database | SQL Server, Entity Framework Core 8 (code first, migrations) |
+| Auth | ASP.NET Core Identity, JWT Bearer |
+| Mapping | AutoMapper |
+| Docs | Swagger / OpenAPI (Swashbuckle) |
 
----
+## Architecture
 
-## 🛠 Technologies Used
-- **Backend:** ASP.NET Core 8, C#
-- **ORM:** Entity Framework Core
-- **Database:** SQL Server
-- **Authentication:** JWT
-- **Mapping:** AutoMapper
-- **Caching:** Redis (optional)
+```
+ExpenseTracker/        Host: Program.cs, configuration, DI setup
+Presintation/          API controllers
+Service/               Business logic and Specification implementations
+ServiceAbestraction/   Service interfaces
+Domain/                Entities and repository / unit of work / specification contracts
+Presistance/           EF Core contexts, migrations, generic repository, unit of work, data seed
+Shared/                DTOs
+```
 
----
+Patterns used: Repository, Unit of Work, Specification (with a query evaluator), dependency injection, DTOs with AutoMapper. There are two databases: one for expenses and categories, and one for Identity users.
 
-## 🚀 How to Run Locally
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/Mo7sensaber/ExpenseTracker.git
-Navigate to the project folder:
+## Getting started
 
-bash
-نسخ الكود
+**Prerequisites:** .NET 8 SDK, SQL Server, and the EF Core CLI (`dotnet tool install --global dotnet-ef`).
+
+```bash
+git clone https://github.com/Mo7sensaber/ExpenseTracker.git
 cd ExpenseTracker
-Restore dependencies:
+```
 
-bash
-نسخ الكود
-dotnet restore
-Apply migrations (if using migrations):
+Configure your connection strings and JWT key outside the repo:
 
-bash
-نسخ الكود
-dotnet ef database update
-Run the project:
+```bash
+dotnet user-secrets init --project ExpenseTracker
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=.;Database=ExpenseTrackerDb;Trusted_Connection=True;TrustServerCertificate=True" --project ExpenseTracker
+dotnet user-secrets set "ConnectionStrings:IdentityConnection" "Server=.;Database=ExpenseTrackerDb.Identity;Trusted_Connection=True;TrustServerCertificate=True" --project ExpenseTracker
+dotnet user-secrets set "JWToptions:SecretKey" "<your-long-random-secret>" --project ExpenseTracker
+```
 
-bash
-نسخ الكود
-dotnet run
-Access the API endpoints:
+Create both databases from the migrations:
 
-bash
-نسخ الكود
-http://localhost:8090/api/categories
-📂 Project Structure
-Presentation: Contains the API Controllers.
+```bash
+dotnet ef database update --project Presistance --startup-project ExpenseTracker --context ExpenceContext
+dotnet ef database update --project Presistance --startup-project ExpenseTracker --context IdContext
+```
 
-Service: Contains business logic and services.
+Run the API:
 
-Domain: Contains models and interfaces.
+```bash
+dotnet run --project ExpenseTracker --launch-profile https
+```
 
-Persistence: Contains DbContext, repositories, and data seeding.
+Swagger UI opens at `https://localhost:7272/swagger`. Register or log in, click **Authorize**, and enter `Bearer <token>`.
 
-Shared: Contains DTOs and shared models.
+## API overview
 
-🔑 Notes
-Make sure to configure the database connection in appsettings.json.
+| Method | Route | Auth | Description |
+| --- | --- | --- | --- |
+| POST | `/api/Authentication/Register` | No | Create an account, returns a token |
+| POST | `/api/Authentication/Login` | No | Log in, returns a token |
+| GET | `/api/Authentication/GetUser` | Yes | Current user with a fresh token |
+| GET | `/api/Authentication/EmailExist?email=` | No | Check if an email is registered |
+| GET | `/api/Categories` | Yes | All categories |
+| GET | `/api/Categories/{id}` | Yes | One category |
+| POST | `/api/Categories` | Yes | Create a category |
+| PUT | `/api/Categories` | Yes | Update a category |
+| DELETE | `/api/Categories?id=` | Yes | Delete a category |
+| GET | `/api/Expenses?month=&year=` | Yes | Expenses, optionally filtered by month and year |
+| GET | `/api/Expenses/{id}` | Yes | One expense |
+| POST | `/api/Expenses` | Yes | Create an expense |
+| PUT | `/api/Expenses` | Yes | Update an expense |
+| DELETE | `/api/Expenses/{id}` | Yes | Delete an expense |
+| GET | `/api/Report/MonthlyExpenseReport?month=&year=` | Yes | Total and highest / lowest expense categories |
+| GET | `/api/Report/TotalExpensesPerCategory` | Yes | Total spent per category |
 
-Security: passwords and JWT secrets can be stored in appsettings.Development.json or environment variables.
+Request and response shapes are documented in Swagger.
 
-📌 Why This Project Matters
-This project demonstrates my ability to:
+## Current limitations and next steps
 
-Build professional RESTful APIs.
+- Expenses and categories are shared by all users; per-user data isolation is the next step.
+- Role-based authorization: the roles exist but endpoints are not yet restricted by role.
+- No automated tests yet.
+- No Docker setup and no deployment yet.
 
-Work with relational databases effectively.
+## Author
 
-Write clean, organized, and maintainable code (Clean Code & SOLID Principles).
+**Mohsen Saber**, Back-End Developer (ASP.NET Core)
 
-Execute a full end-to-end project from design to deployment.
-
-Mohsen Saber
-Backend Developer | .NET | SQL Server | EF Core
+- LinkedIn: https://www.linkedin.com/in/mohsen-saber-4b04bb259
+- GitHub: https://github.com/Mo7sensaber
